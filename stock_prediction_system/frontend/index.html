@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>東証株価予測＆市場分析システム</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css?v=8">
+</head>
+<body>
+    <div class="app-container">
+        <!-- ヘッダー -->
+        <header class="app-header">
+            <div class="logo">
+                <i class="fa-solid fa-chart-line-up header-icon"></i>
+                <div class="logo-text">
+                    <h1>Antigravity Stock Predictor</h1>
+                    <span class="subtitle">東京市場AI株価予測システム</span>
+                </div>
+            </div>
+            <div class="market-status" id="market-status">
+                <span class="status-indicator online"></span>
+                <span class="status-text">システム稼働中</span>
+            </div>
+        </header>
+
+        <!-- メインダッシュボード -->
+        <main class="dashboard-grid">
+            
+            <!-- 左ペイン: セクター別騰落率 -->
+            <section class="pane left-pane" id="sector-pane">
+                <div class="pane-header">
+                    <h2><i class="fa-solid fa-layer-group"></i> 本日の東証セクター騰落率</h2>
+                    <span class="helper-text">TOPIX-17 ETF基準</span>
+                </div>
+                <div class="sector-list" id="sector-list">
+                    <div class="loading-spinner">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i> データ取得中...
+                    </div>
+                </div>
+            </section>
+
+            <!-- 中央ペイン: 株価チャート & 予測 -->
+            <section class="pane center-pane">
+                <!-- 検索バー -->
+                <div class="search-container">
+                    <form id="search-form" class="search-form">
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                            <input type="text" id="ticker-input" placeholder="銘柄コードを入力 (例: 7203, 9984)" autocomplete="off" required>
+                        </div>
+                        <button type="submit" class="search-btn">予測実行</button>
+                    </form>
+                </div>
+
+                <!-- 予測結果サマリー -->
+                <div class="prediction-summary" id="prediction-summary" style="display: none;">
+                    <div class="stock-info">
+                        <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+                            <h2 id="stock-name" style="margin: 0;">---</h2>
+                            <div class="price-badge">
+                                <span class="label">現在値:</span>
+                                <span class="value" id="current-price">¥---</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="predictions-grid">
+                        <!-- 1営業日後 -->
+                        <div class="pred-card" id="card-t1">
+                            <div class="card-header">明日 (T+1)</div>
+                            <div class="card-price" id="price-t1">¥---</div>
+                            <div class="card-change" id="change-t1">--%</div>
+                            <div class="card-direction" id="direction-t1">
+                                <i class="fa-solid fa-minus"></i>
+                            </div>
+                        </div>
+
+                        <!-- 2営業日後 -->
+                        <div class="pred-card" id="card-t2">
+                            <div class="card-header">明後日 (T+2)</div>
+                            <div class="card-price" id="price-t2">¥---</div>
+                            <div class="card-change" id="change-t2">--%</div>
+                            <div class="card-direction" id="direction-t2">
+                                <i class="fa-solid fa-minus"></i>
+                            </div>
+                        </div>
+
+                        <!-- 3営業日後 -->
+                        <div class="pred-card" id="card-t3">
+                            <div class="card-header">3日後 (T+3)</div>
+                            <div class="card-price" id="price-t3">¥---</div>
+                            <div class="card-change" id="change-t3">--%</div>
+                            <div class="card-direction" id="direction-t3">
+                                <i class="fa-solid fa-minus"></i>
+                            </div>
+                        </div>
+
+                        <!-- 4営業日後 -->
+                        <div class="pred-card" id="card-t4">
+                            <div class="card-header">4日後 (T+4)</div>
+                            <div class="card-price" id="price-t4">¥---</div>
+                            <div class="card-change" id="change-t4">--%</div>
+                            <div class="card-direction" id="direction-t4">
+                                <i class="fa-solid fa-minus"></i>
+                            </div>
+                        </div>
+
+                        <!-- 5営業日後 (1週間後) -->
+                        <div class="pred-card" id="card-t5">
+                            <div class="card-header">5日後 (T+5)</div>
+                            <div class="card-price" id="price-t5">¥---</div>
+                            <div class="card-change" id="change-t5">--%</div>
+                            <div class="card-direction" id="direction-t5">
+                                <i class="fa-solid fa-minus"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- チャートエリア -->
+                <div class="chart-container">
+                    <div class="chart-placeholder" id="chart-placeholder">
+                        <i class="fa-solid fa-chart-area placeholder-icon"></i>
+                        <p>銘柄コードを入力し、予測を実行してください。</p>
+                        <p class="sub-placeholder">米国市場要因、テクニカル指標、ニュースセンチメントを総合した予測を行います。</p>
+                    </div>
+                    <canvas id="stock-chart" style="display: none;"></canvas>
+                </div>
+
+                <!-- AI予測の根拠と要因分析 -->
+                <div class="card prediction-explanation-card" id="explanation-panel" style="display: none; margin-top: 25px;">
+                    <div class="pane-header">
+                        <h2><i class="fa-solid fa-brain"></i> AI予測の根拠と要因分析</h2>
+                        <span class="helper-text">モデルの寄与度と入力データを分析</span>
+                    </div>
+                    <div class="explanation-container">
+                        <div class="explanation-text-pane">
+                            <h3><i class="fa-solid fa-quote-left"></i> 予測に至った主な要因</h3>
+                            <ul id="explanation-reasons" class="reasons-list">
+                                <!-- 動的に挿入 -->
+                            </ul>
+                        </div>
+                        <div class="explanation-factors-pane">
+                            <h3><i class="fa-solid fa-chart-bar"></i> 予測に影響を与えた上位指標 (AI寄与度)</h3>
+                            <div id="explanation-factors-list" class="factors-list">
+                                <!-- 動的に挿入 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- セクター内銘柄ランキング (セクター選択時に表示) -->
+                <div class="sector-ranking-panel" id="sector-ranking-panel" style="display: none; margin-top: 20px;">
+                    <div class="pane-header" style="margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                        <h3 style="font-size: 1.0rem; font-weight: 600; display: flex; align-items: center; gap: 8px; margin: 0;">
+                            <i class="fa-solid fa-ranking-star" style="color: var(--accent-blue);"></i> 
+                            <span id="selected-sector-title" style="color: var(--accent-blue);">---</span> セクター銘柄分析
+                        </h3>
+                    </div>
+                    <div class="sector-analysis-grid">
+                        <!-- 実績ランキング -->
+                        <div class="analysis-column">
+                            <h4 class="analysis-title"><i class="fa-solid fa-chart-line"></i> 本日の騰落率 (実績)</h4>
+                            <div class="ranking-stocks-grid" id="ranking-stocks-grid">
+                                <!-- ここに動的に銘柄ランキングカードが挿入される -->
+                            </div>
+                        </div>
+                        <!-- AI予測ベスト3 -->
+                        <div class="analysis-column">
+                            <h4 class="analysis-title" style="color: #a855f7;"><i class="fa-solid fa-brain"></i> 5日間の最大上昇率ベスト3 (AI予測)</h4>
+                            <div class="ranking-stocks-grid" id="prediction-stocks-grid">
+                                <!-- ここに動的にAI予測ベスト3カードが挿入される -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右ペイン: ニュース・決算 ＆ 感情分析 -->
+            <section class="pane right-pane">
+                <!-- 感情分析メーター -->
+                <div class="sentiment-widget">
+                    <div class="pane-header">
+                        <h2><i class="fa-solid fa-brain"></i> 市場センチメント分析</h2>
+                    </div>
+                    <div class="sentiment-gauge-container">
+                        <div class="sentiment-score-circle" id="sentiment-circle">
+                            <span class="score-num" id="sentiment-score-val">0.00</span>
+                            <span class="score-lbl" id="sentiment-score-lbl">ニュートラル</span>
+                        </div>
+                        <div class="sentiment-bar-wrapper">
+                            <div class="sentiment-bar-labels">
+                                <span>弱気</span>
+                                <span>中立</span>
+                                <span>強気</span>
+                            </div>
+                            <div class="sentiment-bar-outer">
+                                <div class="sentiment-bar-inner" id="sentiment-bar" style="width: 50%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ニュースフィード -->
+                <div class="news-widget">
+                    <div class="pane-header">
+                        <h2><i class="fa-solid fa-newspaper"></i> 関連ニュース・決算情報</h2>
+                        <span class="helper-text">1日24回自動更新 (1時間ごと)</span>
+                    </div>
+                    <div class="news-list" id="news-list">
+                        <div class="loading-spinner">
+                            <i class="fa-solid fa-circle-notch fa-spin"></i> ニュース取得中...
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+    
+    <script src="app.js?v=8"></script>
+</body>
+</html>
