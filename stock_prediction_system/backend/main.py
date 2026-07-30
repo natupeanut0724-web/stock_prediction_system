@@ -32,7 +32,7 @@ sentiment_analyzer = NewsSentimentAnalyzer()
 predictors_cache = {}
 
 # 起動時にバックグラウンドで全主要銘柄の事前学習（キャッシュ構築）を開始
-warmup_all_predictors(predictors_cache)
+#warmup_all_predictors(predictors_cache)
 
 @app.get("/api/sectors")
 def get_sectors():
